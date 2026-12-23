@@ -182,17 +182,6 @@ struct ButtonAction: Codable, Equatable {
 
     static let none = ButtonAction(.none)
 
-    /// Accepts both our object form and MMFClone's bare string form.
-    init(from decoder: Decoder) throws {
-        if let raw = try? decoder.singleValueContainer().decode(String.self) {
-            self.init(EffectType(rawValue: raw) ?? .none)
-            return
-        }
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(try c.decode(EffectType.self, forKey: .type),
-                  shortcut: try c.decodeIfPresent(KeyShortcut.self, forKey: .shortcut))
-    }
-
     var isNone: Bool { type == .none }
 }
 

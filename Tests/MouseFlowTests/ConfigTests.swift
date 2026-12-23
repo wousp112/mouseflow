@@ -4,57 +4,25 @@ import XCTest
 
 final class ConfigTests: XCTestCase {
     private var dir: URL!
-    private var newURL: URL { dir.appendingPathComponent("MouseFlow/config.json") }
-    private var legacyURL: URL { dir.appendingPathComponent("MMFClone/config.json") }
+    private var fileURL: URL { dir.appendingPathComponent("MouseFlow/config.json") }
 
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        for u in [newURL, legacyURL] {
-            try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
-        }
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
     }
 
     override func tearDown() { try? FileManager.default.removeItem(at: dir) }
 
-    private let legacy = """
-    {"general":{"buttonKillSwitch":false,"launchAtLogin":false,"lockPointerDuringDrag":false,"showMenuBarItem":true},
-     "pointer":{"acceleration":0.6875,"sensitivity":1,"useSystemAcceleration":true},
-     "remaps":[{"id":"6D1C8E0E-5C0B-4B1A-9C55-0B8F0B8B7E11","button":4,"clickEffect":"back","holdEffect":"none",
-                "dragEffect":"threeFingerSwipe","scrollModifier":"zoom"}],
-     "scroll":{"horizontalModifier":true,"precise":true,"preciseModifier":true,"reverseDirection":true,
-               "scrollKillSwitch":false,"smooth":"medium","speed":"low","swiftModifier":true,
-               "trackpadSimulation":true,"zoomModifier":true}}
-    """
-
-    func testMigratesLegacyConfigAndForcesLaunchAtLogin() throws {
-        try Data(legacy.utf8).write(to: legacyURL)
-        let store = ConfigStore(fileURL: newURL, legacyURL: legacyURL)
-        XCTAssertEqual(store.origin, .migrated)
-        let c = store.config
-        XCTAssertTrue(c.general.launchAtLogin)
-        XCTAssertTrue(c.pointer.useSystemAcceleration)
-        XCTAssertEqual(c.pointer.sensitivity, 1)
-        XCTAssertEqual(c.scroll, ScrollSettings(smooth: .medium, speed: .low, precise: true))
-        XCTAssertEqual(c.remaps.count, 1)
-        XCTAssertEqual(c.remaps[0].clickEffect, ButtonAction(.back))
-        XCTAssertEqual(c.remaps[0].dragEffect, .threeFingerSwipe)
-        XCTAssertEqual(c.remaps[0].scrollModifier, .zoom)
-        // Written to disk, legacy file untouched.
-        XCTAssertEqual(try JSONDecoder().decode(MouseFlowConfig.self, from: Data(contentsOf: newURL)), c)
-        XCTAssertEqual(try String(contentsOf: legacyURL, encoding: .utf8), legacy)
-    }
-
-    func testExistingConfigWinsOverLegacy() throws {
-        try Data(legacy.utf8).write(to: legacyURL)
-        try Data(#"{"general":{"launchAtLogin":false}}"#.utf8).write(to: newURL)
-        let store = ConfigStore(fileURL: newURL, legacyURL: legacyURL)
+    func testExistingConfigIsKeptAndMissingKeysUseDefaults() throws {
+        try Data(#"{"general":{"launchAtLogin":false}}"#.utf8).write(to: fileURL)
+        let store = ConfigStore(fileURL: fileURL)
         XCTAssertEqual(store.origin, .existing)
-        XCTAssertFalse(store.config.general.launchAtLogin, "the user's later choice must not be overridden")
+        XCTAssertFalse(store.config.general.launchAtLogin, "the user's choice must not be overridden")
         XCTAssertEqual(store.config.scroll, ScrollSettings())
     }
 
     func testDefaultsWithoutAnyFile() {
-        let store = ConfigStore(fileURL: newURL, legacyURL: legacyURL)
+        let store = ConfigStore(fileURL: fileURL)
         XCTAssertEqual(store.origin, .defaults)
         XCTAssertTrue(store.config.general.launchAtLogin)
         XCTAssertTrue(store.config.pointer.useSystemAcceleration)
@@ -62,14 +30,14 @@ final class ConfigTests: XCTestCase {
     }
 
     func testUnreadableConfigIsBackedUp() throws {
-        try Data("{broken".utf8).write(to: newURL)
-        XCTAssertEqual(ConfigStore(fileURL: newURL, legacyURL: nil).origin, .recovered)
-        let files = try FileManager.default.contentsOfDirectory(atPath: newURL.deletingLastPathComponent().path)
+        try Data("{broken".utf8).write(to: fileURL)
+        XCTAssertEqual(ConfigStore(fileURL: fileURL).origin, .recovered)
+        let files = try FileManager.default.contentsOfDirectory(atPath: fileURL.deletingLastPathComponent().path)
         XCTAssertTrue(files.contains { $0.hasPrefix("config.unreadable-") })
     }
 
     func testOnChangeFiresOnlyForRealChanges() {
-        let store = ConfigStore(fileURL: newURL, legacyURL: nil)
+        let store = ConfigStore(fileURL: fileURL)
         var calls = 0
         store.onChange = { _, _ in calls += 1 }
         store.config = store.config
@@ -93,11 +61,6 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(s.label, "⌃⌘[")
         XCTAssertEqual(s.flags, [.maskControl, .maskCommand])
         XCTAssertEqual(KeyShortcut(keyCode: 13, modifiers: [.command]).label, "⌘W")
-    }
-
-    func testActionDecodesLegacyString() throws {
-        let actions = try JSONDecoder().decode([ButtonAction].self, from: Data(#"["smartZoom","unknown"]"#.utf8))
-        XCTAssertEqual(actions, [ButtonAction(.smartZoom), .none])
     }
 
     // MARK: Per-app profiles
