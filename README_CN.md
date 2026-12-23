@@ -20,9 +20,28 @@
 
 ![应用规则与按键映射](docs/screenshots/settings-apps-or-buttons.png)
 
-## 安装
+## 下载安装
 
-需要 macOS 14.4 或更高版本，以及 Xcode。目前没有现成的安装包，需要从源码编译：
+**[下载 MouseFlow.dmg](https://github.com/wousp112/mouseflow/releases/latest/download/MouseFlow.dmg)**（免费，不需要 Xcode）
+
+需要 macOS 14.4 或更高版本。安装包同时包含 Apple 芯片和 Intel 版本，其中 Intel 版本还没有在真机上测试过。
+
+1. **放进应用程序**：打开 `MouseFlow.dmg`，把 MouseFlow 图标拖到旁边的 Applications（应用程序）文件夹。
+2. **第一次打开**：在“应用程序”里双击 MouseFlow。系统会提示无法检查它是否包含恶意软件，点“完成”，不要点“移到废纸篓”。
+3. **放行**：打开 系统设置 → 隐私与安全性，向下滚动到“安全性”，点 MouseFlow 旁边的“仍要打开”，再确认一次并输入登录密码。这个按钮只在你尝试打开后的约一小时内出现，没看到就再双击一次 MouseFlow。
+4. **给辅助功能权限**：在 MouseFlow 窗口点“打开系统设置”，把悬浮卡片里的 MouseFlow 图标拖进列表，或者直接打开它的开关。没有这项权限，滚动和按键功能不会生效。
+
+![贴靠在系统设置旁的权限引导](docs/screenshots/permission-guide.png)
+
+系统会拦第一次打开，是因为安装包没有经过苹果公证，公证需要付费加入苹果开发者计划。放行步骤以[苹果官方说明](https://support.apple.com/zh-cn/102445)为准。介意的话，可以按下面的方法自己编译。
+
+**更新版本**：退出 MouseFlow，用新版替换旧版。新版要重新放行，辅助功能权限也要重新给：先在辅助功能列表里删掉旧的 MouseFlow，再重新添加。滚动和按键设置会保留。
+
+**核对文件**：在终端运行 `shasum -a 256 ~/Downloads/MouseFlow.dmg`，结果应与 [Release 页面](https://github.com/wousp112/mouseflow/releases/latest)上的 SHA-256 一致。
+
+## 从源码编译
+
+需要 macOS 14.4 或更高版本，以及 Xcode：
 
 ```bash
 git clone https://github.com/wousp112/mouseflow.git
@@ -32,12 +51,7 @@ cd mouseflow
 
 脚本会编译、签名、安装到 `/Applications/MouseFlow.app` 并启动。MouseFlow 默认登录时启动，可以在设置里关闭。
 
-然后授予辅助功能权限。macOS 要求所有修改鼠标事件的应用都有这项权限：
-
-1. 在 MouseFlow 窗口点“打开系统设置”。
-2. 把悬浮卡片里的 MouseFlow 图标拖进列表，或者直接打开它的开关。
-
-![贴靠在系统设置旁的权限引导](docs/screenshots/permission-guide.png)
+然后按上面第 4 步授予辅助功能权限。自己编译的版本和下载版在系统里算两个不同的应用，互相替换后需要重新授权。
 
 ### 签名
 
@@ -74,7 +88,9 @@ swift test              # 单元测试
 ./scripts/verify.sh     # 检查已安装的应用：签名、CPU、登录项、真实滚动拦截
 ```
 
-`verify.sh` 会在指针所在窗口上下各滚一行，并要求“登录时启动”和“使用系统指针加速”处于默认的打开状态。设置 `MOUSEFLOW_CONFIG_DIR` 可以让开发版使用单独的配置目录。
+`./scripts/package-release.sh` 生成供下载的安装包 `build/release/MouseFlow.dmg` 和它的 SHA-256，不会改动已安装的应用。
+
+`verify.sh` 用来检查 `build-install.sh` 装好的版本。它会在指针所在窗口上下各滚一行，并要求“登录时启动”和“使用系统指针加速”处于默认的打开状态。设置 `MOUSEFLOW_CONFIG_DIR` 可以让开发版使用单独的配置目录。
 
 ## 致谢
 

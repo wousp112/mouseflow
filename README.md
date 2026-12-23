@@ -22,7 +22,13 @@ Smooth, trackpad-like scrolling and programmable buttons for any mouse on macOS.
 
 ## Install
 
-You need macOS 14.4 or later and Xcode. There is no prebuilt download yet, so build it from source:
+**[Download MouseFlow.dmg](https://github.com/wousp112/mouseflow/releases/latest/download/MouseFlow.dmg)** (macOS 14.4 or later, Apple silicon and Intel; the Intel build has not been tested on real hardware).
+
+Drag MouseFlow to Applications and open it. The app is not notarized, so macOS blocks the first launch: click **Done**, then go to System Settings → Privacy & Security and click **Open Anyway** ([Apple's instructions](https://support.apple.com/en-us/102445)). After an update you need to do this again and grant Accessibility access again.
+
+### Build from source
+
+You need macOS 14.4 or later and Xcode:
 
 ```bash
 git clone https://github.com/wousp112/mouseflow.git

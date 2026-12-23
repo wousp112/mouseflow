@@ -3,7 +3,7 @@ import Foundation
 /// Snapshot for scripts/verify.sh. Permission and login-item state are only
 /// readable from inside the running app, so it writes them out on request.
 struct RuntimeStatus: Codable {
-    static let refreshRequest = Notification.Name("com.qiyao.mouseflow.refreshStatus")
+    static let refreshRequest = Notification.Name("\(Bundle.main.bundleIdentifier ?? "MouseFlow").refreshStatus")
 
     var pid = getpid()
     var bundleID = Bundle.main.bundleIdentifier
